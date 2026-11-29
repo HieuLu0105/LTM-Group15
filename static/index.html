@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NetPulse | Network Monitor</title>
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('netpulse-theme')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -18,7 +19,7 @@
     <div class="sidebar-bottom"><p class="side-credit">This is a project of group 15 for Network Developing class. Please leave a review at <a href="mailto:netpulsegroup15@gmail.com">netpulsegroup15@gmail.com</a></p><div class="connection-card"><span class="pulse-dot"></span><div><b>Live connection</b><small id="sideConnection">Connecting…</small></div></div><div class="user"><div class="avatar">N</div><div><b id="userTitle">Local agent</b><small id="hostName">This computer</small></div><span class="more">···</span></div></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div class="crumb">Monitoring <span>/</span> <b id="currentPageName">Overview</b></div><div class="top-actions"><span class="live-pill"><i></i><span id="liveText">CONNECTING</span></span><button id="pauseBtn" class="button secondary">Ⅱ Pause stream</button><div class="date-chip" id="clock">--:--:--</div></div></header>
+    <header class="topbar"><div class="crumb">Monitoring <span>/</span> <b id="currentPageName">Overview</b></div><div class="top-actions"><button type="button" id="themeToggle" class="button secondary theme-toggle" aria-pressed="false">☀ Light Mode</button><span class="live-pill"><i></i><span id="liveText">CONNECTING</span></span><button id="pauseBtn" class="button secondary">Ⅱ Pause stream</button><div class="date-chip" id="clock">--:--:--</div></div></header>
     <section id="hardwarePage" class="hardware-page" hidden>
       <div class="page-heading"><div><div class="eyebrow">SYSTEM TELEMETRY</div><h1>Hardware monitoring</h1><p>Detailed live hardware readings · unavailable sensors show N/A</p></div><button class="button secondary" id="hardwareRefresh">↻ Refresh hardware</button></div>
       <div class="hw-summary" id="hardwareSummary"><div class="panel">Waiting for live metrics…</div></div>

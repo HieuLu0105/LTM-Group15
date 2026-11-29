@@ -4,15 +4,18 @@ const fmtMB=(m)=>m>=1024?(m/1024).toFixed(2)+' GB':m.toFixed(1)+' MB';
 const fmtRate=(v)=>v>=100?v.toFixed(0):v>=10?v.toFixed(1):v.toFixed(2);
 const MAX = 30;
 let socket, paused = false, eventCount = 0, toastTimer;
-const colors = {rx:'#4d8dff', tx:'#a78bfa', cpu:'#4d8dff', memory:'#a78bfa', disk:'#36d6a0', gpu:'#f4b860'};
+function themeColor(hex){return getComputedStyle(document.documentElement).getPropertyValue('--c'+hex.slice(1)).trim()||hex;}
+const colors = {get rx(){return themeColor('#4d8dff')},get tx(){return themeColor('#a78bfa')},get cpu(){return this.rx},get memory(){return this.tx},get disk(){return themeColor('#36d6a0')},get gpu(){return themeColor('#f4b860')}};
+const gaugeValues=new Map();
 function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
 function setConnection(ok, message){
+  document.querySelector('.live-pill').classList.toggle('disconnected',!ok);
   $('liveText').textContent=ok?'LIVE':'DISCONNECTED';
   $('sideConnection').textContent=message || (ok?'Receiving telemetry':'Reconnecting…');
   $('footerStatus').textContent=ok?'Connected':'Disconnected';
   $('transportLabel').textContent='WebSocket';
-  document.querySelector('.live-pill').style.borderColor=ok?'#285544':'#69413e';
-  document.querySelector('.live-pill').style.color=ok?'#5be1b1':'#ff958a';
+  document.querySelector('.live-pill').style.borderColor=ok?'var(--c285544,#285544)':'var(--c69413e,#69413e)';
+  document.querySelector('.live-pill').style.color=ok?'var(--c5be1b1,#5be1b1)':'var(--cff958a,#ff958a)';
 }
 function addEvent(title, detail, warn=false){
   eventCount++; $('eventCount').textContent=eventCount+' event'+(eventCount===1?'':'s');
@@ -35,14 +38,16 @@ function drawTraffic(){
  const c=$('trafficChart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
  c.width=Math.max(1,Math.round(w*dpr));c.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const vals=[...history.rx,...history.tx],max=Math.max(1,...vals)*1.2,left=30,right=8,top=9,bottom=19,plotW=w-left-right,plotH=h-top-bottom;
- ctx.font='9px DM Sans';ctx.textAlign='right';ctx.fillStyle='#71809b';ctx.strokeStyle='#26334a';ctx.lineWidth=1;
+ ctx.font='9px DM Sans';ctx.textAlign='right';ctx.fillStyle=themeColor('#71809b');ctx.strokeStyle=themeColor('#26334a');ctx.lineWidth=1;
  for(let i=0;i<=4;i++){let y=top+plotH*i/4;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();const lv=max*(1-i/4);ctx.fillText(lv>=10?Math.round(lv):lv.toFixed(1),left-7,y+3);}
  for(let i=0;i<5;i++){let x=left+plotW*i/4;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+plotH);ctx.stroke();}
- const series=[['rx','#4d8dff'],['tx','#a78bfa']];
+ const series=[['rx',colors.rx],['tx',colors.tx]];
  series.forEach(([key,color])=>{const arr=history[key];if(arr.length<2)return;const pts=arr.map((v,i)=>[left+plotW*i/(MAX-1),top+plotH-(v/max)*plotH]);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();ctx.lineTo(pts[pts.length-1][0],top+plotH);ctx.lineTo(pts[0][0],top+plotH);ctx.closePath();ctx.fillStyle=color+'13';ctx.fill();});
 }
 function setGauge(id, value, color){
- $(id).style.background=`conic-gradient(${color} 0deg ${Math.min(100,value)*3.6}deg,#26334b ${Math.min(100,value)*3.6}deg 360deg)`;
+ gaugeValues.set(id,value);
+ const key={cpuGauge:'cpu',memoryGauge:'memory',diskGauge:'disk',gpuGauge:'gpu'}[id];
+ $(id).style.background=`conic-gradient(${colors[key]||color} 0deg ${Math.min(100,value)*3.6}deg,var(--c26334b,#26334b) ${Math.min(100,value)*3.6}deg 360deg)`;
 }
 function renderEndpoints(list){
  if(!list)return;const body=$('deviceRows');body.replaceChildren();
@@ -282,3 +287,7 @@ $('hardwareRefresh').addEventListener('click',refreshHardware);
 loadAlertRules();
 setInterval(refreshHardware,3000);
 if(location.hash==='#hardware-page')showPage('hardware-page');
+
+function syncThemeButton(){const light=document.documentElement.dataset.theme==='light';$('themeToggle').textContent=light?'☾ Dark Mode':'☀ Light Mode';$('themeToggle').setAttribute('aria-pressed',String(light));}
+syncThemeButton();
+$('themeToggle').addEventListener('click',()=>{const root=document.documentElement;root.dataset.theme=root.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('netpulse-theme',root.dataset.theme)}catch(e){}syncThemeButton();for(const [id,value] of gaugeValues)setGauge(id,value);drawTraffic();drawLine('rxSpark',history.rx,colors.rx,true);drawLine('txSpark',history.tx,colors.tx,true);window.dispatchEvent(new Event('netpulse-theme-change'));});
